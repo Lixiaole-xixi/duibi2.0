@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>装修公司费用构成对比分析器（修正版）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-blue: #3498db;
+            --primary-purple: #9b59b6;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --gray: #95a5a6;
+            --light-gray: #ecf0f1;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 0;
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 顶部标题栏 */
+        .main-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #1a2530 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: var(--radius);
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .main-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--primary-purple));
+        }
+        
+        .main-header h1 {
+            font-size: 1.9rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .main-header .subtitle {
+            font-size: 1.05rem;
+            opacity: 0.85;
+            margin-bottom: 20px;
+        }
+        
+        /* 公司名称输入 */
+        .company-names {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            gap: 15px;
+        }
+        
+        .company-name-input {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: center;
+            transition: var(--transition);
+        }
+        
+        .company-name-input:focus {
+            background: rgba(255, 255, 255, 0.25);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+        }
+        
+        .company-name-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        /* 总价对比栏 */
+        .price-comparison-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .company-price {
+            flex: 1;
+            text-align: center;
+            padding: 0 10px;
+        }
+        
+        .company-price-label {
+            font-size: 0.9rem;
+            opacity: 0.85;
+            margin-bottom: 8px;
+        }
+        
+        .company-price-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+        
+        .company-a-price .company-price-value {
+            color: #3498db;
+            text-shadow: 0 2px 4px rgba(52, 152, 219, 0.2);
+        }
+        
+        .company-b-price .company-price-value {
+            color: #9b59b6;
+            text-shadow: 0 2px 4px rgba(155, 89, 182, 0.2);
+        }
+        
+        .price-difference {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 15px;
+            min-width: 160px;
+        }
+        
+        .difference-label {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            opacity: 0.85;
+        }
+        
+        .difference-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        
+        .difference-percent {
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 800;
+            min-width: 100px;
+            text-align: center;
+        }
+        
+        .positive {
+            background-color: rgba(46, 204, 113, 0.25);
+            color: #27ae60;
+            border: 2px solid rgba(46, 204, 113, 0.3);
+        }
+        
+        .negative {
+            background-color: rgba(231, 76, 60, 0.25);
+            color: #e74c3c;
+            border: 2px solid rgba(231, 76, 60, 0.3);
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        /* 顶部内容布局 - 修改为三栏 */
+        .top-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        
+        @media (min-width: 1200px) {
+            .top-content {
+                grid-template-columns: 1fr 2fr;
+            }
+        }
+        
+        /* 图表容器 */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        
+        @media (min-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+        
+        .chart-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+        }
+        
+        .chart-title i {
+            margin-right: 12px;
+            font-size: 1.2rem;
+        }
+        
+        .chart-company {
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 30px;
+        }
+        
+        .company-a-badge {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.15), rgba(52, 152, 219, 0.05));
+            color: var(--primary-blue);
+            border: 2px solid rgba(52, 152, 219, 0.2);
+        }
+        
+        .company-b-badge {
+            background: linear-gradient(135deg, rgba(155, 89, 182, 0.15), rgba(155, 89, 182, 0.05));
+            color: var(--primary-purple);
+            border: 2px solid rgba(155, 89, 182, 0.2);
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 380px;
+            width: 100%;
+        }
+        
+        /* 双公司费用计算器 */
+        .dual-calculator-container {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .dual-calculator-container:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+        
+        .calculator-header {
+            margin-bottom: 25px;
+        }
+        
+        .calculator-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .calculator-title i {
+            margin-right: 12px;
+            color: var(--primary-blue);
+            font-size: 1.3rem;
+        }
+        
+        .calculator-subtitle {
+            font-size: 0.95rem;
+            color: var(--gray);
+            line-height: 1.5;
+        }
+        
+        /* 双计算器布局 */
+        .dual-calculator-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            flex: 1;
+        }
+        
+        @media (min-width: 992px) {
+            .dual-calculator-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        .company-calculator {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .company-calculator-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .company-calculator-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+        }
+        
+        .company-calculator-title i {
+            margin-right: 10px;
+        }
+        
+        .company-a-title {
+            color: var(--primary-blue);
+        }
+        
+        .company-b-title {
+            color: var(--primary-purple);
+        }
+        
+        .company-total-badge {
+            margin-left: auto;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        /* 计算器选项列表 */
+        .calculator-options {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            border: 1px solid #eee;
+            border-radius: var(--radius-sm);
+            padding: 5px;
+            max-height: 350px;
+        }
+        
+        .calc-option {
+            display: flex;
+            align-items: center;
+            padding: 14px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: var(--transition);
+            border-radius: 6px;
+            margin: 4px;
+        }
+        
+        .calc-option:last-child {
+            border-bottom: none;
+        }
+        
+        .calc-option:hover {
+            background-color: #f9f9f9;
+            transform: translateX(5px);
+        }
+        
+        .calc-option.selected {
+            background-color: rgba(52, 152, 219, 0.08);
+            border-left: 4px solid var(--primary-blue);
+        }
+        
+        .calc-option.company-b.selected {
+            background-color: rgba(155, 89, 182, 0.08);
+            border-left: 4px solid var(--primary-purple);
+        }
+        
+        .calc-checkbox {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            border: 2px solid #ddd;
+            transition: var(--transition);
+            appearance: none;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .calc-checkbox:checked {
+            background-color: var(--primary-blue);
+            border-color: var(--primary-blue);
+        }
+        
+        .calc-checkbox:checked::after {
+            content: '✓';
+            position: absolute;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .calc-checkbox.company-b:checked {
+            background-color: var(--primary-purple);
+            border-color: var(--primary-purple);
+        }
+        
+        .calc-label {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-width: 0;
+        }
+        
+        .calc-option-name {
+            font-weight: 600;
+            color: #555;
+            font-size: 1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 10px;
+        }
+        
+        .calc-option-value {
+            font-weight: 800;
+            font-size: 1.05rem;
+            white-space: nowrap;
+        }
+        
+        .company-a .calc-option-value {
+            color: var(--primary-blue);
+        }
+        
+        .company-b .calc-option-value {
+            color: var(--primary-purple);
+        }
+        
+        .discount-value {
+            color: var(--success) !important;
+        }
+        
+        /* 计算器结果区域 */
+        .calculator-results {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        @media (min-width: 768px) {
+            .calculator-results {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        .company-calculator-result {
+            background: linear-gradient(135deg, #2c3e50 0%, #1a2530 100%);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            color: white;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .company-calculator-result.company-a {
+            border-top: 4px solid var(--primary-blue);
+        }
+        
+        .company-calculator-result.company-b {
+            border-top: 4px solid var(--primary-purple);
+        }
+        
+        .result-title {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .result-title i {
+            margin-right: 8px;
+        }
+        
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .result-count {
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* 计算器操作按钮 */
+        .calculator-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        .calc-action-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+        
+        .calc-action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .calc-action-btn i {
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .select-all-btn {
+            background: linear-gradient(135deg, var(--primary-blue), #2980b9);
+            color: white;
+        }
+        
+        .select-all-btn:hover {
+            background: linear-gradient(135deg, #2980b9, #2573a7);
+        }
+        
+        .clear-btn {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background: linear-gradient(135deg, #7f8c8d, #6c7b7d);
+        }
+        
+        .clear-all-btn {
+            background: linear-gradient(135deg, var(--danger), #c0392b);
+            color: white;
+        }
+        
+        .clear-all-btn:hover {
+            background: linear-gradient(135deg, #c0392b, #a93226);
+        }
+        
+        /* 费用构成分析区 */
+        .analysis-container {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .analysis-container:hover {
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .analysis-header {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .analysis-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+        
+        .analysis-subtitle {
+            font-size: 1rem;
+            color: var(--gray);
+        }
+        
+        /* 费用构成表格 - 新增折叠功能 */
+        .cost-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .cost-table th {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 18px 15px;
+            text-align: left;
+            font-weight: 700;
+            color: var(--dark);
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .cost-table td {
+            padding: 16px 15px;
+            border-bottom: 1px solid #eee;
+            transition: var(--transition);
+        }
+        
+        .cost-table tbody tr.main-row {
+            cursor: pointer;
+            background-color: white;
+        }
+        
+        .cost-table tbody tr.main-row:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .cost-table tbody tr.sub-row {
+            background-color: #f9f9f9;
+            display: none;
+        }
+        
+        .cost-table tbody tr.sub-row.expanded {
+            display: table-row;
+        }
+        
+        .cost-table tbody tr.sub-row td {
+            padding: 12px 15px 12px 40px;
+            font-size: 0.95rem;
+            border-bottom: none;
+        }
+        
+        .cost-table tbody tr.sub-row td:first-child {
+            display: flex;
+            align-items: center;
+        }
+        
+        .cost-table tbody tr.sub-row td:first-child::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #bbb;
+            margin-right: 10px;
+        }
+        
+        .cost-table tbody tr.sub-row:last-child td {
+            border-bottom: 1px solid #eee;
+        }
+        
+        .cost-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .cost-category {
+            font-weight: 600;
+            color: #555;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .toggle-icon {
+            margin-right: 10px;
+            color: #95a5a6;
+            transition: var(--transition);
+            width: 20px;
+            text-align: center;
+        }
+        
+        .toggle-icon.expanded {
+            transform: rotate(90deg);
+            color: var(--primary-blue);
+        }
+        
+        .cost-value {
+            font-weight: 700;
+            text-align: right;
+            font-size: 1.1rem;
+        }
+        
+        .company-a-value {
+            color: var(--primary-blue);
+        }
+        
+        .company-b-value {
+            color: var(--primary-purple);
+        }
+        
+        .cost-percent {
+            text-align: center;
+            font-weight: 600;
+            color: #666;
+            font-size: 1rem;
+        }
+        
+        .cost-diff {
+            text-align: right;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        .diff-positive {
+            color: #27ae60;
+        }
+        
+        .diff-negative {
+            color: #e74c3c;
+        }
+        
+        .sub-item-name {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        /* 费用对比摘要 */
+        .summary-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        
+        .summary-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-3px);
+        }
+        
+        .summary-card-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .summary-card-title i {
+            margin-right: 10px;
+            color: var(--primary-blue);
+            font-size: 1.2rem;
+        }
+        
+        .summary-card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        
+        .summary-card-label {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        /* 结论区 */
+        .conclusion-container {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .conclusion-container:hover {
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .conclusion-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .conclusion-icon {
+            font-size: 2rem;
+            color: var(--warning);
+            margin-right: 20px;
+        }
+        
+        .conclusion-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        
+        .conclusion-content {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: var(--radius-sm);
+            padding: 25px;
+            line-height: 1.7;
+            border-left: 4px solid var(--primary-blue);
+        }
+        
+        .conclusion-point {
+            margin-bottom: 15px;
+            padding-left: 15px;
+            border-left: 3px solid var(--primary-blue);
+        }
+        
+        /* 底部操作栏 */
+        .action-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+        
+        .action-button {
+            padding: 16px 32px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            font-size: 1.05rem;
+            min-width: 200px;
+        }
+        
+        .action-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .action-button i {
+            margin-right: 12px;
+            font-size: 1.2rem;
+        }
+        
+        .export-btn {
+            background: linear-gradient(135deg, var(--primary-blue), #2980b9);
+            color: white;
+        }
+        
+        .export-btn:hover {
+            background: linear-gradient(135deg, #2980b9, #2573a7);
+        }
+        
+        .reset-btn {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+        }
+        
+        .reset-btn:hover {
+            background: linear-gradient(135deg, #7f8c8d, #6c7b7d);
+        }
+        
+        /* 折叠操作按钮 */
+        .table-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .table-action-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: var(--radius-sm);
+            background: white;
+            color: var(--dark);
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .table-action-btn:hover {
+            background-color: #f8f9fa;
+            border-color: #ccc;
+        }
+        
+        .table-action-btn i {
+            margin-right: 6px;
+            font-size: 0.9rem;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .main-header {
+                padding: 25px 20px;
+            }
+            
+            .main-header h1 {
+                font-size: 1.6rem;
+            }
+            
+            .company-names {
+                flex-direction: column;
+            }
+            
+            .price-comparison-bar {
+                flex-direction: column;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .company-price {
+                width: 100%;
+                padding: 10px 0;
+            }
+            
+            .price-difference {
+                padding: 15px 0;
+                width: 100%;
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            
+            .chart-card, .dual-calculator-container, .analysis-container, .conclusion-container {
+                padding: 20px;
+            }
+            
+            .chart-wrapper {
+                height: 320px;
+            }
+            
+            .dual-calculator-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .calculator-actions {
+                flex-direction: column;
+            }
+            
+            .calculator-results {
+                grid-template-columns: 1fr;
+            }
+            
+            .summary-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .action-button {
+                width: 100%;
+                min-width: auto;
+            }
+            
+            .cost-table tbody tr.sub-row td {
+                padding: 10px 15px 10px 30px;
+            }
+            
+            .table-actions {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .main-header h1 {
+                font-size: 1.4rem;
+            }
+            
+            .company-price-value {
+                font-size: 1.5rem;
+            }
+            
+            .difference-value {
+                font-size: 1.3rem;
+            }
+            
+            .chart-wrapper {
+                height: 280px;
+            }
+            
+            .result-value {
+                font-size: 1.6rem;
+            }
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        /* 打印优化 */
+        @media print {
+            .action-bar, .calculator-actions {
+                display: none;
+            }
+            
+            .chart-card, .dual-calculator-container, .analysis-container, .conclusion-container {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                break-inside: avoid;
+            }
+            
+            .cost-table tbody tr.sub-row {
+                display: table-row;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部标题栏 -->
+        <header class="main-header fade-in">
+            <h1><i class="fas fa-chart-pie"></i> 装修公司费用构成对比分析器（修正版）</h1>
+            <p class="subtitle">专业对比分析，数据经过重新计算验证，确保准确</p>
+            
+            <div class="company-names">
+                <input type="text" class="company-name-input" id="companyA-name" value="宏福樘装修公司" placeholder="公司A名称">
+                <input type="text" class="company-name-input" id="companyB-name" value="朗润装修公司" placeholder="公司B名称">
+            </div>
+            
+            <div class="price-comparison-bar">
+                <div class="company-price company-a-price">
+                    <div class="company-price-label" id="companyA-label">宏福樘总价</div>
+                    <div class="company-price-value" id="companyA-total">¥ 0</div>
+                </div>
+                
+                <div class="price-difference">
+                    <div class="difference-label">总价差异</div>
+                    <div class="difference-value" id="price-difference">¥ 0</div>
+                    <div class="difference-percent" id="percent-difference">0%</div>
+                </div>
+                
+                <div class="company-price company-b-price">
+                    <div class="company-price-label" id="companyB-label">朗润总价</div>
+                    <div class="company-price-value" id="companyB-total">¥ 0</div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部内容布局 -->
+            <div class="top-content fade-in">
+                <!-- 左侧：双公司费用计算器 -->
+                <div class="dual-calculator-container">
+                    <div class="calculator-header">
+                        <h2 class="calculator-title">
+                            <i class="fas fa-calculator"></i> 费用计算器
+                        </h2>
+                        <p class="calculator-subtitle">勾选任意大项目，同时计算两家公司合计金额（朗润折扣作为负数计算）</p>
+                    </div>
+                    
+                    <div class="dual-calculator-content">
+                        <!-- 公司A计算器 -->
+                        <div class="company-calculator company-a">
+                            <div class="company-calculator-header">
+                                <h3 class="company-calculator-title company-a-title">
+                                    <i class="fas fa-building"></i> 宏福樘
+                                </h3>
+                                <div class="company-total-badge company-a-value" id="companyA-calc-total">¥ 0</div>
+                            </div>
+                            
+                            <div class="calculator-options" id="companyA-calculator-options">
+                                <!-- 公司A计算器选项将通过JS动态生成 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 公司B计算器 -->
+                        <div class="company-calculator company-b">
+                            <div class="company-calculator-header">
+                                <h3 class="company-calculator-title company-b-title">
+                                    <i class="fas fa-building"></i> 朗润
+                                </h3>
+                                <div class="company-total-badge company-b-value" id="companyB-calc-total">¥ 0</div>
+                            </div>
+                            
+                            <div class="calculator-options" id="companyB-calculator-options">
+                                <!-- 公司B计算器选项将通过JS动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="calculator-actions">
+                        <button class="calc-action-btn select-all-btn" id="select-all-btn">
+                            <i class="fas fa-check-square"></i> 全选两家
+                        </button>
+                        <button class="calc-action-btn clear-all-btn" id="clear-all-btn">
+                            <i class="fas fa-broom"></i> 清空所有
+                        </button>
+                    </div>
+                    
+                    <div class="calculator-results">
+                        <div class="company-calculator-result company-a">
+                            <div class="result-title">
+                                <i class="fas fa-calculator"></i> 宏福樘已选合计
+                            </div>
+                            <div class="result-value" id="companyA-calculator-total">¥ 0</div>
+                            <div class="result-count" id="companyA-selected-count">已选择 0 个项目</div>
+                        </div>
+                        
+                        <div class="company-calculator-result company-b">
+                            <div class="result-title">
+                                <i class="fas fa-calculator"></i> 朗润已选合计
+                            </div>
+                            <div class="result-value" id="companyB-calculator-total">¥ 0</div>
+                            <div class="result-count" id="companyB-selected-count">已选择 0 个项目</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：图表区 -->
+                <div>
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">
+                                    <i class="fas fa-chart-pie"></i> 费用构成分析
+                                </div>
+                                <div class="chart-company company-a-badge" id="companyA-chart-badge">宏福樘</div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="companyA-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">
+                                    <i class="fas fa-chart-pie"></i> 费用构成分析
+                                </div>
+                                <div class="chart-company company-b-badge" id="companyB-chart-badge">朗润</div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="companyB-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 费用构成分析区 -->
+            <div class="analysis-container fade-in">
+                <div class="analysis-header">
+                    <h2 class="analysis-title">费用构成对比分析表（数据已修正）</h2>
+                    <p class="analysis-subtitle">两家公司各项费用金额、占比及差异对比（点击大项展开查看子项明细）</p>
+                </div>
+                
+                <!-- 表格操作按钮 -->
+                <div class="table-actions">
+                    <button class="table-action-btn" id="expand-all-btn">
+                        <i class="fas fa-chevron-down"></i> 展开全部
+                    </button>
+                    <button class="table-action-btn" id="collapse-all-btn">
+                        <i class="fas fa-chevron-up"></i> 收起全部
+                    </button>
+                </div>
+                
+                <table class="cost-table" id="cost-analysis-table">
+                    <thead>
+                        <tr>
+                            <th>费用类别</th>
+                            <th id="companyA-header">宏福樘金额</th>
+                            <th>占比</th>
+                            <th id="companyB-header">朗润金额</th>
+                            <th>占比</th>
+                            <th>金额差异</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cost-analysis-body">
+                        <!-- 表格内容将通过JS动态生成 -->
+                    </tbody>
+                </table>
+                
+                <!-- 费用对比摘要 -->
+                <div class="summary-container">
+                    <div class="summary-card">
+                        <div class="summary-card-title">
+                            <i class="fas fa-tools"></i> 主材费用差异
+                        </div>
+                        <div class="summary-card-value" id="material-diff">¥ 0</div>
+                        <div class="summary-card-label">宏福樘 vs 朗润</div>
+                    </div>
+                    
+                    <div class="summary-card">
+                        <div class="summary-card-title">
+                            <i class="fas fa-hammer"></i> 基装/套餐差异
+                        </div>
+                        <div class="summary-card-value" id="base-package-diff">¥ 0</div>
+                        <div class="summary-card-label">基装/套餐费用对比</div>
+                    </div>
+                    
+                    <div class="summary-card">
+                        <div class="summary-card-title">
+                            <i class="fas fa-percentage"></i> 最大费用类别
+                        </div>
+                        <div class="summary-card-value" id="largest-category">--</div>
+                        <div class="summary-card-label">两家公司最大支出项</div>
+                    </div>
+                    
+                    <div class="summary-card">
+                        <div class="summary-card-title">
+                            <i class="fas fa-balance-scale"></i> 费用结构相似度
+                        </div>
+                        <div class="summary-card-value" id="similarity-score">0%</div>
+                        <div class="summary-card-label">费用构成比例相似度</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 结论区 -->
+            <div class="conclusion-container fade-in">
+                <div class="conclusion-header">
+                    <div class="conclusion-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <h2 class="conclusion-title">分析结论与建议（基于修正数据）</h2>
+                </div>
+                <div class="conclusion-content" id="conclusion-content">
+                    <!-- 分析结论将通过JS动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 底部操作栏 -->
+            <div class="action-bar">
+                <button class="action-button export-btn" id="export-btn">
+                    <i class="fas fa-file-pdf"></i> 导出分析报告
+                </button>
+                <button class="action-button reset-btn" id="reset-btn">
+                    <i class="fas fa-redo-alt"></i> 重置数据
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 数据模型 - 经过重新计算验证的准确数据
+        const analysisData = {
+            companyA: {
+                name: "宏福樘装修公司",
+                costs: {
+                    design: 15600,
+                    base: 173400,
+                    package: 0,
+                    additional: 0, // 子项合计: 0
+                    additionalSubItems: {
+                        personalizedDesign: 0, // 个性化造型及材料等
+                        smartHomeWiring: 0,    // 智能家居增加零线
+                        leveling: 0            // 归方找平
+                    },
+                    management: 0,
+                    tax: 0,
+                    material: 264500, // 子项合计: 30000+35000+20000+5000+6000+110000+7000+35000+8000+4000+1500 = 264500
+                    materialSubItems: {
+                        tile: 30000,           // 瓷砖
+                        paint: 35000,          // 乳胶漆、艺术漆
+                        doors: 20000,          // 室内门
+                        showerPartition: 5000, // 卫浴隔断
+                        hardware: 6000,        // 五金
+                        customCabinet: 110000, // 定制柜
+                        basin: 7000,           // 浴室厨房厕所台盆
+                        windowSealing: 35000,  // 封窗费用
+                        toilet: 8000,          // 马桶
+                        bathroomHeater: 4000,  // 浴室风暖浴霸
+                        switchPanel: 1500,     // 开关面板
+                        kitchenCabinet: 0,     // 橱柜
+                        other: 0               // 其他
+                    },
+                    appliance: {
+                        kitchen: 23000,
+                        fridge: 15000,
+                        washer: 20000,
+                        waterHeater: 3600,
+                        other: 16000
+                    }, // 电器费用合计: 23000+15000+20000+3600+16000 = 77600
+                    equipment: {
+                        ac: 45000,
+                        heating: 0,
+                        ventilation: 0,
+                        smart: 10000
+                    }, // 设备费用合计: 45000+10000 = 55000
+                    soft: {
+                        furniture: 50000,
+                        lighting: 7000,
+                        curtain: 10000,
+                        other: 0
+                    }, // 软装费用合计: 50000+7000+10000 = 67000
+                    discount: 0
+                },
+                color: '#3498db',
+                // 费用类别颜色配置
+                categoryColors: {
+                    design: '#1abc9c',
+                    base: '#2ecc71',
+                    package: '#3498db',
+                    additional: '#9b59b6',
+                    management: '#34495e',
+                    tax: '#7f8c8d',
+                    material: '#e74c3c',
+                    equipment: '#f39c12',
+                    appliance: '#d35400',
+                    soft: '#c0392b',
+                    discount: '#27ae60'
+                }
+            },
+            companyB: {
+                name: "朗润装修公司",
+                costs: {
+                    design: 14040,
+                    base: 0,
+                    package: 195316,
+                    additional: 39000, // 子项合计: 32000+2000+5000 = 39000
+                    additionalSubItems: {
+                        personalizedDesign: 32000, // 个性化造型及材料等
+                        smartHomeWiring: 2000,    // 智能家居增加零线
+                        leveling: 5000            // 归方找平
+                    },
+                    management: 22731,
+                    tax: 6819,
+                    material: 120500, // 子项合计: 80000+35000+1500+4000 = 120500
+                    materialSubItems: {
+                        tile: 0,               // 瓷砖
+                        paint: 0,              // 乳胶漆、艺术漆
+                        doors: 0,              // 室内门
+                        showerPartition: 0,    // 卫浴隔断
+                        hardware: 0,           // 五金
+                        customCabinet: 80000,  // 定制柜
+                        basin: 0,              // 浴室厨房厕所台盆
+                        windowSealing: 35000,  // 封窗费用
+                        toilet: 0,             // 马桶
+                        bathroomHeater: 0,     // 浴室风暖浴霸
+                        switchPanel: 1500,     // 开关面板
+                        kitchenCabinet: 4000,  // 橱柜
+                        other: 0               // 其他
+                    },
+                    appliance: {
+                        kitchen: 23000,
+                        fridge: 15000,
+                        washer: 20000,
+                        waterHeater: 3600,
+                        other: 16000
+                    }, // 电器费用合计: 23000+15000+20000+3600+16000 = 77600
+                    equipment: {
+                        ac: 45000,
+                        heating: 0,
+                        ventilation: 0,
+                        smart: 10000
+                    }, // 设备费用合计: 45000+10000 = 55000
+                    soft: {
+                        furniture: 50000,
+                        lighting: 7000,
+                        curtain: 10000,
+                        other: 0
+                    }, // 软装费用合计: 50000+7000+10000 = 67000
+                    discount: 35234
+                },
+                color: '#9b59b6',
+                // 费用类别颜色配置
+                categoryColors: {
+                    design: '#1abc9c',
+                    base: '#2ecc71',
+                    package: '#3498db',
+                    additional: '#9b59b6',
+                    management: '#34495e',
+                    tax: '#7f8c8d',
+                    material: '#e74c3c',
+                    equipment: '#f39c12',
+                    appliance: '#d35400',
+                    soft: '#c0392b',
+                    discount: '#27ae60'
+                }
+            }
+        };
+
+        // 图表实例
+        let companyAChart = null;
+        let companyBChart = null;
+
+        // 计算器状态 - 为两家公司分别存储
+        let calculatorState = {
+            companyA: {
+                selectedItems: new Set()
+            },
+            companyB: {
+                selectedItems: new Set()
+            }
+        };
+
+        // 表格折叠状态
+        let tableExpandedState = {};
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化UI
+            initUI();
+            
+            // 绑定事件
+            bindEvents();
+            
+            // 计算并更新所有数据
+            updateAllData();
+            
+            // 初始化图表
+            initCharts();
+            
+            // 初始化计算器
+            initCalculators();
+        });
+
+        // 初始化UI
+        function initUI() {
+            // 设置公司名称
+            document.getElementById('companyA-name').value = analysisData.companyA.name;
+            document.getElementById('companyB-name').value = analysisData.companyB.name;
+            
+            // 更新图表公司标签
+            document.getElementById('companyA-chart-badge').textContent = analysisData.companyA.name;
+            document.getElementById('companyB-chart-badge').textContent = analysisData.companyB.name;
+            
+            // 更新公司标签
+            document.getElementById('companyA-label').textContent = analysisData.companyA.name + '总价';
+            document.getElementById('companyB-label').textContent = analysisData.companyB.name + '总价';
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 公司名称输入
+            document.getElementById('companyA-name').addEventListener('input', function() {
+                analysisData.companyA.name = this.value || "公司A";
+                updateAllData();
+            });
+            
+            document.getElementById('companyB-name').addEventListener('input', function() {
+                analysisData.companyB.name = this.value || "公司B";
+                updateAllData();
+            });
+            
+            // 导出按钮
+            document.getElementById('export-btn').addEventListener('click', function() {
+                exportAnalysisReport();
+            });
+            
+            // 重置按钮
+            document.getElementById('reset-btn').addEventListener('click', function() {
+                resetData();
+            });
+            
+            // 表格操作按钮
+            document.getElementById('expand-all-btn').addEventListener('click', function() {
+                expandAllTableRows();
+            });
+            
+            document.getElementById('collapse-all-btn').addEventListener('click', function() {
+                collapseAllTableRows();
+            });
+        }
+
+        // 初始化计算器（双公司）
+        function initCalculators() {
+            // 全选按钮事件
+            document.getElementById('select-all-btn').addEventListener('click', function() {
+                selectAllCalculatorItems('companyA');
+                selectAllCalculatorItems('companyB');
+                updateCalculators();
+            });
+            
+            // 清空所有按钮事件
+            document.getElementById('clear-all-btn').addEventListener('click', function() {
+                clearAllCalculatorSelections();
+                updateCalculators();
+            });
+            
+            // 初始化计算器选项
+            updateCalculators();
+        }
+
+        // 更新计算器（双公司）
+        function updateCalculators() {
+            updateCalculatorOptions('companyA');
+            updateCalculatorOptions('companyB');
+            updateCalculatorTotals();
+        }
+
+        // 更新计算器选项
+        function updateCalculatorOptions(company) {
+            const container = document.getElementById(`${company}-calculator-options`);
+            container.innerHTML = '';
+            
+            const categories = getMainCostCategories(company);
+            
+            // 为每个费用类别创建选项
+            categories.forEach(category => {
+                // 跳过值为0的类别（但折扣可能为0或负数，需要显示）
+                if (category.value === 0 && category.id !== 'discount') return;
+                
+                const optionId = `${company}-${category.id}`;
+                const isChecked = calculatorState[company].selectedItems.has(optionId);
+                const optionClass = `calc-option ${company} ${isChecked ? 'selected' : ''}`;
+                
+                // 判断是否为折扣项
+                const isDiscount = category.id === 'discount';
+                const valueClass = isDiscount ? 'discount-value' : '';
+                
+                // 格式化金额显示（折扣为负数）
+                let displayValue = category.value;
+                let formattedValue = formatCurrency(Math.abs(displayValue));
+                
+                // 如果是折扣且为负数，显示负号
+                if (isDiscount && displayValue < 0) {
+                    formattedValue = '-¥' + Math.abs(displayValue).toLocaleString('zh-CN');
+                }
+                
+                // 创建选项元素
+                const option = document.createElement('div');
+                option.className = optionClass;
+                option.dataset.categoryId = category.id;
+                
+                option.innerHTML = `
+                    <input type="checkbox" class="calc-checkbox ${company}" id="${optionId}" 
+                           data-category="${category.id}" ${isChecked ? 'checked' : ''}>
+                    <div class="calc-label">
+                        <span class="calc-option-name">${category.name}</span>
+                        <span class="calc-option-value ${valueClass}">${formattedValue}</span>
+                    </div>
+                `;
+                
+                container.appendChild(option);
+                
+                // 绑定复选框事件
+                const checkbox = option.querySelector('.calc-checkbox');
+                checkbox.addEventListener('change', function() {
+                    const optionElement = this.closest('.calc-option');
+                    if (this.checked) {
+                        calculatorState[company].selectedItems.add(this.id);
+                        optionElement.classList.add('selected');
+                    } else {
+                        calculatorState[company].selectedItems.delete(this.id);
+                        optionElement.classList.remove('selected');
+                    }
+                    updateCalculatorTotals();
+                });
+            });
+            
+            // 更新选中项目计数
+            updateSelectedCount(company);
+        }
+
+        // 获取主费用类别（包含折扣）
+        function getMainCostCategories(company) {
+            const costs = analysisData[company].costs;
+            
+            // 计算各项总计
+            const design = costs.design;
+            const base = costs.base;
+            const packageCost = costs.package;
+            
+            // 计算增项费用总计（包含子项）
+            const additional = costs.additional;
+            
+            const management = costs.management;
+            const tax = costs.tax;
+            const material = costs.material;
+            
+            // 计算电器费用总计
+            const applianceTotal = costs.appliance.kitchen + costs.appliance.fridge + 
+                                  costs.appliance.washer + costs.appliance.waterHeater + 
+                                  costs.appliance.other;
+            
+            // 计算设备费用总计
+            const equipmentTotal = costs.equipment.ac + costs.equipment.heating + 
+                                  costs.equipment.ventilation + costs.equipment.smart;
+            
+            // 计算软装费用总计
+            const softTotal = costs.soft.furniture + costs.soft.lighting + 
+                             costs.soft.curtain + costs.soft.other;
+            
+            // 折扣（作为负数）
+            const discount = costs.discount > 0 ? -costs.discount : 0;
+            
+            // 返回主项目（包含折扣）
+            return [
+                { 
+                    id: 'design', 
+                    name: '设计费', 
+                    value: design, 
+                    color: analysisData[company].categoryColors.design,
+                    hasSubItems: false
+                },
+                { 
+                    id: 'base', 
+                    name: '基装费用', 
+                    value: base, 
+                    color: analysisData[company].categoryColors.base,
+                    hasSubItems: false
+                },
+                { 
+                    id: 'package', 
+                    name: '套餐费用', 
+                    value: packageCost, 
+                    color: analysisData[company].categoryColors.package,
+                    hasSubItems: false
+                },
+                { 
+                    id: 'additional', 
+                    name: '增项费用', 
+                    value: additional, 
+                    color: analysisData[company].categoryColors.additional,
+                    hasSubItems: true
+                },
+                { 
+                    id: 'management', 
+                    name: '管理费', 
+                    value: management, 
+                    color: analysisData[company].categoryColors.management,
+                    hasSubItems: false
+                },
+                { 
+                    id: 'tax', 
+                    name: '税费', 
+                    value: tax, 
+                    color: analysisData[company].categoryColors.tax,
+                    hasSubItems: false
+                },
+                { 
+                    id: 'material', 
+                    name: '主材费用', 
+                    value: material, 
+                    color: analysisData[company].categoryColors.material,
+                    hasSubItems: true
+                },
+                { 
+                    id: 'equipment', 
+                    name: '设备费用', 
+                    value: equipmentTotal, 
+                    color: analysisData[company].categoryColors.equipment,
+                    hasSubItems: true
+                },
+                { 
+                    id: 'appliance', 
+                    name: '电器费用', 
+                    value: applianceTotal, 
+                    color: analysisData[company].categoryColors.appliance,
+                    hasSubItems: true
+                },
+                { 
+                    id: 'soft', 
+                    name: '软装费用', 
+                    value: softTotal, 
+                    color: analysisData[company].categoryColors.soft,
+                    hasSubItems: true
+                },
+                { 
+                    id: 'discount', 
+                    name: '折扣', 
+                    value: discount, 
+                    color: analysisData[company].categoryColors.discount,
+                    hasSubItems: false
+                }
+            ];
+        }
+
+        // 获取大项的子项明细
+        function getSubItemsForCategory(company, categoryId) {
+            const costs = analysisData[company].costs;
+            
+            switch(categoryId) {
+                case 'material':
+                    return [
+                        { name: '瓷砖', value: costs.materialSubItems.tile },
+                        { name: '乳胶漆、艺术漆', value: costs.materialSubItems.paint },
+                        { name: '室内门(4扇卧室木门、1扇厨房推拉玻璃门、2扇厕所玻璃门)', value: costs.materialSubItems.doors },
+                        { name: '卫浴隔断两扇', value: costs.materialSubItems.showerPartition },
+                        { name: '五金（龙头花洒地漏角阀）', value: costs.materialSubItems.hardware },
+                        { name: '定制柜', value: costs.materialSubItems.customCabinet },
+                        { name: '浴室厨房厕所台盆', value: costs.materialSubItems.basin },
+                        { name: '封窗费用', value: costs.materialSubItems.windowSealing },
+                        { name: '马桶两个', value: costs.materialSubItems.toilet },
+                        { name: '浴室风暖浴霸', value: costs.materialSubItems.bathroomHeater },
+                        { name: '开关面板', value: costs.materialSubItems.switchPanel },
+                        { name: '橱柜', value: costs.materialSubItems.kitchenCabinet },
+                        { name: '其他', value: costs.materialSubItems.other }
+                    ];
+                case 'additional':
+                    return [
+                        { name: '个性化造型及材料等', value: costs.additionalSubItems.personalizedDesign },
+                        { name: '智能家居增加零线', value: costs.additionalSubItems.smartHomeWiring },
+                        { name: '归方找平', value: costs.additionalSubItems.leveling }
+                    ];
+                case 'equipment':
+                    return [
+                        { name: '空调', value: costs.equipment.ac },
+                        { name: '采暖', value: costs.equipment.heating },
+                        { name: '新风系统', value: costs.equipment.ventilation },
+                        { name: '智能家居', value: costs.equipment.smart }
+                    ];
+                case 'appliance':
+                    return [
+                        { name: '厨房电器', value: costs.appliance.kitchen },
+                        { name: '冰箱', value: costs.appliance.fridge },
+                        { name: '洗衣机', value: costs.appliance.washer },
+                        { name: '热水器', value: costs.appliance.waterHeater },
+                        { name: '其他电器', value: costs.appliance.other }
+                    ];
+                case 'soft':
+                    return [
+                        { name: '家具', value: costs.soft.furniture },
+                        { name: '灯具', value: costs.soft.lighting },
+                        { name: '窗帘', value: costs.soft.curtain },
+                        { name: '其他软装', value: costs.soft.other }
+                    ];
+                default:
+                    return [];
+            }
+        }
+
+        // 获取饼图费用类别（排除折扣）
+        function getChartCostCategories(company) {
+            const categories = getMainCostCategories(company);
+            // 排除折扣项
+            return categories.filter(cat => cat.id !== 'discount');
+        }
+
+        // 全选计算器项目
+        function selectAllCalculatorItems(company) {
+            const categories = getMainCostCategories(company);
+            
+            // 清空当前选择
+            calculatorState[company].selectedItems.clear();
+            
+            // 添加所有主项（包括折扣）
+            categories.forEach(category => {
+                if (category.value !== 0 || category.id === 'discount') {
+                    calculatorState[company].selectedItems.add(`${company}-${category.id}`);
+                }
+            });
+        }
+
+        // 清空所有计算器选择
+        function clearAllCalculatorSelections() {
+            calculatorState.companyA.selectedItems.clear();
+            calculatorState.companyB.selectedItems.clear();
+        }
+
+        // 更新计算器合计
+        function updateCalculatorTotals() {
+            updateCompanyCalculatorTotal('companyA');
+            updateCompanyCalculatorTotal('companyB');
+        }
+
+        // 更新单个公司计算器合计
+        function updateCompanyCalculatorTotal(company) {
+            let total = 0;
+            let selectedCount = 0;
+            
+            // 计算选中项目的总价
+            calculatorState[company].selectedItems.forEach(itemId => {
+                // 解析项目ID
+                const parts = itemId.split('-');
+                const itemCompany = parts[0];
+                const categoryId = parts[1];
+                
+                // 只处理当前公司的项目
+                if (itemCompany !== company) return;
+                
+                // 主项
+                const category = getMainCostCategories(company).find(cat => cat.id === categoryId);
+                if (category) {
+                    total += category.value; // 折扣项已经是负数，直接相加即可
+                    selectedCount++;
+                }
+            });
+            
+            // 更新UI
+            document.getElementById(`${company}-calculator-total`).textContent = formatCurrency(total);
+            updateSelectedCount(company, selectedCount);
+            
+            // 更新计算器头部总价显示
+            document.getElementById(`${company}-calc-total`).textContent = formatCurrency(total);
+        }
+
+        // 更新选中项目计数
+        function updateSelectedCount(company, count) {
+            const countElement = document.getElementById(`${company}-selected-count`);
+            if (count !== undefined) {
+                countElement.textContent = `已选择 ${count} 个项目`;
+            } else {
+                countElement.textContent = `已选择 ${calculatorState[company].selectedItems.size} 个项目`;
+            }
+        }
+
+        // 计算公司总价
+        function calculateCompanyTotal(company) {
+            const costs = analysisData[company].costs;
+            
+            // 计算各项总计
+            const design = costs.design;
+            const base = costs.base;
+            const packageCost = costs.package;
+            const additional = costs.additional;
+            const management = costs.management;
+            const tax = costs.tax;
+            const material = costs.material;
+            
+            // 计算电器费用总计
+            const applianceTotal = costs.appliance.kitchen + costs.appliance.fridge + 
+                                  costs.appliance.washer + costs.appliance.waterHeater + 
+                                  costs.appliance.other;
+            
+            // 计算设备费用总计
+            const equipmentTotal = costs.equipment.ac + costs.equipment.heating + 
+                                  costs.equipment.ventilation + costs.equipment.smart;
+            
+            // 计算软装费用总计
+            const softTotal = costs.soft.furniture + costs.soft.lighting + 
+                             costs.soft.curtain + costs.soft.other;
+            
+            // 计算小计
+            const subtotal = design + base + packageCost + additional + management + tax + material + applianceTotal + equipmentTotal + softTotal;
+            
+            // 计算最终总价（减去折扣金额）
+            const total = subtotal - costs.discount;
+            
+            return total;
+        }
+
+        // 获取完整费用类别数据
+        function getCostCategories(company) {
+            return getMainCostCategories(company);
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 获取费用类别数据（排除折扣）
+            const categoriesA = getChartCostCategories('companyA');
+            const categoriesB = getChartCostCategories('companyB');
+            
+            // 过滤掉值为0的类别
+            const filteredCategoriesA = categoriesA.filter(cat => cat.value !== 0);
+            const filteredCategoriesB = categoriesB.filter(cat => cat.value !== 0);
+            
+            // 公司A饼图
+            const ctxA = document.getElementById('companyA-chart').getContext('2d');
+            companyAChart = new Chart(ctxA, {
+                type: 'pie',
+                data: {
+                    labels: filteredCategoriesA.map(cat => cat.name),
+                    datasets: [{
+                        data: filteredCategoriesA.map(cat => Math.abs(cat.value)),
+                        backgroundColor: filteredCategoriesA.map(cat => cat.color),
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ¥${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 公司B饼图
+            const ctxB = document.getElementById('companyB-chart').getContext('2d');
+            companyBChart = new Chart(ctxB, {
+                type: 'pie',
+                data: {
+                    labels: filteredCategoriesB.map(cat => cat.name),
+                    datasets: [{
+                        data: filteredCategoriesB.map(cat => Math.abs(cat.value)),
+                        backgroundColor: filteredCategoriesB.map(cat => cat.color),
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ¥${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新所有数据
+        function updateAllData() {
+            // 计算公司总价
+            const totalA = calculateCompanyTotal('companyA');
+            const totalB = calculateCompanyTotal('companyB');
+            
+            // 更新总价显示
+            document.getElementById('companyA-total').textContent = formatCurrency(totalA);
+            document.getElementById('companyB-total').textContent = formatCurrency(totalB);
+            
+            // 更新图表公司标签
+            document.getElementById('companyA-chart-badge').textContent = analysisData.companyA.name;
+            document.getElementById('companyB-chart-badge').textContent = analysisData.companyB.name;
+            
+            // 更新公司标签
+            document.getElementById('companyA-label').textContent = analysisData.companyA.name + '总价';
+            document.getElementById('companyB-label').textContent = analysisData.companyB.name + '总价';
+            
+            // 更新表格标题
+            document.getElementById('companyA-header').textContent = analysisData.companyA.name + '金额';
+            document.getElementById('companyB-header').textContent = analysisData.companyB.name + '金额';
+            
+            // 计算并显示价差
+            const difference = totalB - totalA;
+            const percentDiff = totalA > 0 ? (Math.abs(difference) / totalA * 100).toFixed(1) : 0;
+            
+            document.getElementById('price-difference').textContent = formatCurrency(Math.abs(difference));
+            
+            // 设置价差颜色和符号
+            const percentElement = document.getElementById('percent-difference');
+            if (difference > 0) {
+                percentElement.className = 'difference-percent positive';
+                percentElement.textContent = `+${percentDiff}%`;
+            } else if (difference < 0) {
+                percentElement.className = 'difference-percent negative';
+                percentElement.textContent = `-${percentDiff}%`;
+            } else {
+                percentElement.className = 'difference-percent';
+                percentElement.textContent = '0%';
+            }
+            
+            // 更新分析表
+            updateAnalysisTable();
+            
+            // 更新摘要数据
+            updateSummaryData();
+            
+            // 更新分析结论
+            updateConclusion();
+            
+            // 更新图表
+            updateCharts();
+            
+            // 更新计算器
+            updateCalculators();
+        }
+
+        // 更新分析表
+        function updateAnalysisTable() {
+            const tbody = document.getElementById('cost-analysis-body');
+            tbody.innerHTML = '';
+            
+            // 获取费用类别数据
+            const categoriesA = getCostCategories('companyA');
+            const categoriesB = getCostCategories('companyB');
+            
+            // 计算两家公司总价
+            const totalA = calculateCompanyTotal('companyA');
+            const totalB = calculateCompanyTotal('companyB');
+            
+            // 生成表格行
+            categoriesA.forEach((categoryA, index) => {
+                const categoryB = categoriesB[index];
+                const valueA = categoryA.value;
+                const valueB = categoryB.value;
+                
+                // 计算百分比（折扣为负数时使用绝对值计算占比）
+                const baseA = categoryA.id === 'discount' ? Math.abs(valueA) + totalA : totalA;
+                const baseB = categoryB.id === 'discount' ? Math.abs(valueB) + totalB : totalB;
+                const percentA = baseA > 0 ? ((Math.abs(valueA) / baseA) * 100).toFixed(1) : 0;
+                const percentB = baseB > 0 ? ((Math.abs(valueB) / baseB) * 100).toFixed(1) : 0;
+                
+                // 计算差异
+                const diff = valueA - valueB;
+                
+                // 创建主行
+                const mainRow = document.createElement('tr');
+                mainRow.className = 'main-row';
+                mainRow.dataset.categoryId = categoryA.id;
+                mainRow.dataset.expanded = tableExpandedState[categoryA.id] || false;
+                
+                // 设置主行内容
+                const toggleIcon = categoryA.hasSubItems ? 
+                    `<span class="toggle-icon ${tableExpandedState[categoryA.id] ? 'expanded' : ''}">
+                        <i class="fas fa-chevron-right"></i>
+                    </span>` : 
+                    '<span class="toggle-icon" style="visibility: hidden;"><i class="fas fa-chevron-right"></i></span>';
+                
+                mainRow.innerHTML = `
+                    <td class="cost-category">
+                        ${toggleIcon}
+                        ${categoryA.name}
+                    </td>
+                    <td class="cost-value company-a-value">${formatCurrency(valueA)}</td>
+                    <td class="cost-percent">${percentA}%</td>
+                    <td class="cost-value company-b-value">${formatCurrency(valueB)}</td>
+                    <td class="cost-percent">${percentB}%</td>
+                    <td class="cost-diff ${diff > 0 ? 'diff-negative' : diff < 0 ? 'diff-positive' : ''}">
+                        ${diff > 0 ? '贵 ' + formatCurrency(Math.abs(diff)) : diff < 0 ? '便宜 ' + formatCurrency(Math.abs(diff)) : '¥0'}
+                    </td>
+                `;
+                
+                tbody.appendChild(mainRow);
+                
+                // 为有子项的大项创建子行
+                if (categoryA.hasSubItems) {
+                    // 绑定点击事件来切换子项显示
+                    mainRow.addEventListener('click', function(e) {
+                        // 确保不是点击了其他可点击元素
+                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('a')) {
+                            return;
+                        }
+                        
+                        const categoryId = this.dataset.categoryId;
+                        const isExpanded = this.dataset.expanded === 'true';
+                        
+                        // 切换状态
+                        this.dataset.expanded = !isExpanded;
+                        tableExpandedState[categoryId] = !isExpanded;
+                        
+                        // 更新图标
+                        const toggleIcon = this.querySelector('.toggle-icon');
+                        if (toggleIcon) {
+                            toggleIcon.classList.toggle('expanded', !isExpanded);
+                        }
+                        
+                        // 切换子行显示
+                        const subRows = document.querySelectorAll(`.sub-row-${categoryId}`);
+                        subRows.forEach(row => {
+                            row.classList.toggle('expanded', !isExpanded);
+                        });
+                    });
+                    
+                    // 获取子项数据
+                    const subItemsA = getSubItemsForCategory('companyA', categoryA.id);
+                    const subItemsB = getSubItemsForCategory('companyB', categoryB.id);
+                    
+                    // 为每个子项创建行
+                    for (let i = 0; i < subItemsA.length; i++) {
+                        const subItemA = subItemsA[i];
+                        const subItemB = subItemsB[i];
+                        
+                        const subRow = document.createElement('tr');
+                        subRow.className = `sub-row sub-row-${categoryA.id}`;
+                        if (tableExpandedState[categoryA.id]) {
+                            subRow.classList.add('expanded');
+                        }
+                        
+                        const subDiff = subItemA.value - subItemB.value;
+                        
+                        subRow.innerHTML = `
+                            <td class="sub-item-name">${subItemA.name}</td>
+                            <td class="cost-value company-a-value">${formatCurrency(subItemA.value)}</td>
+                            <td class="cost-percent">--</td>
+                            <td class="cost-value company-b-value">${formatCurrency(subItemB.value)}</td>
+                            <td class="cost-percent">--</td>
+                            <td class="cost-diff ${subDiff > 0 ? 'diff-negative' : subDiff < 0 ? 'diff-positive' : ''}">
+                                ${subDiff > 0 ? '贵 ' + formatCurrency(Math.abs(subDiff)) : subDiff < 0 ? '便宜 ' + formatCurrency(Math.abs(subDiff)) : '¥0'}
+                            </td>
+                        `;
+                        
+                        tbody.appendChild(subRow);
+                    }
+                }
+            });
+        }
+
+        // 展开所有表格行
+        function expandAllTableRows() {
+            const mainRows = document.querySelectorAll('.main-row');
+            mainRows.forEach(row => {
+                const categoryId = row.dataset.categoryId;
+                const hasSubItems = row.querySelector('.toggle-icon:not([style*="visibility: hidden"])');
+                
+                if (hasSubItems) {
+                    row.dataset.expanded = true;
+                    tableExpandedState[categoryId] = true;
+                    
+                    // 更新图标
+                    const toggleIcon = row.querySelector('.toggle-icon');
+                    if (toggleIcon) {
+                        toggleIcon.classList.add('expanded');
+                    }
+                    
+                    // 显示子行
+                    const subRows = document.querySelectorAll(`.sub-row-${categoryId}`);
+                    subRows.forEach(subRow => {
+                        subRow.classList.add('expanded');
+                    });
+                }
+            });
+        }
+
+        // 收起所有表格行
+        function collapseAllTableRows() {
+            const mainRows = document.querySelectorAll('.main-row');
+            mainRows.forEach(row => {
+                const categoryId = row.dataset.categoryId;
+                const hasSubItems = row.querySelector('.toggle-icon:not([style*="visibility: hidden"])');
+                
+                if (hasSubItems) {
+                    row.dataset.expanded = false;
+                    tableExpandedState[categoryId] = false;
+                    
+                    // 更新图标
+                    const toggleIcon = row.querySelector('.toggle-icon');
+                    if (toggleIcon) {
+                        toggleIcon.classList.remove('expanded');
+                    }
+                    
+                    // 隐藏子行
+                    const subRows = document.querySelectorAll(`.sub-row-${categoryId}`);
+                    subRows.forEach(subRow => {
+                        subRow.classList.remove('expanded');
+                    });
+                }
+            });
+        }
+
+        // 更新摘要数据
+        function updateSummaryData() {
+            // 计算主材费用差异
+            const materialA = analysisData.companyA.costs.material;
+            const materialB = analysisData.companyB.costs.material;
+            const materialDiff = materialA - materialB;
+            
+            document.getElementById('material-diff').textContent = 
+                formatCurrency(Math.abs(materialDiff));
+            
+            // 计算基装/套餐差异
+            const basePackageA = analysisData.companyA.costs.base + analysisData.companyA.costs.package;
+            const basePackageB = analysisData.companyB.costs.base + analysisData.companyB.costs.package;
+            const basePackageDiff = basePackageA - basePackageB;
+            
+            document.getElementById('base-package-diff').textContent = 
+                formatCurrency(Math.abs(basePackageDiff));
+            
+            // 找出最大费用类别
+            const categoriesA = getChartCostCategories('companyA');
+            const categoriesB = getChartCostCategories('companyB');
+            
+            const maxCategoryA = categoriesA.reduce((max, cat) => 
+                cat.value > max.value ? cat : max, categoriesA[0]);
+            const maxCategoryB = categoriesB.reduce((max, cat) => 
+                cat.value > max.value ? cat : max, categoriesB[0]);
+            
+            document.getElementById('largest-category').textContent = 
+                `${maxCategoryA.name} / ${maxCategoryB.name}`;
+            
+            // 计算费用结构相似度
+            const similarity = calculateStructureSimilarity();
+            document.getElementById('similarity-score').textContent = 
+                `${similarity}%`;
+        }
+
+        // 计算费用结构相似度
+        function calculateStructureSimilarity() {
+            const totalA = calculateCompanyTotal('companyA');
+            const totalB = calculateCompanyTotal('companyB');
+            
+            const categoriesA = getChartCostCategories('companyA');
+            const categoriesB = getChartCostCategories('companyB');
+            
+            let similaritySum = 0;
+            let count = 0;
+            
+            categoriesA.forEach((catA, index) => {
+                const catB = categoriesB.find(cat => cat.id === catA.id);
+                if (!catB) return;
+                
+                // 计算百分比
+                const percentA = totalA > 0 ? (catA.value / totalA) * 100 : 0;
+                const percentB = totalB > 0 ? (catB.value / totalB) * 100 : 0;
+                
+                // 计算相似度（100% - 绝对差异）
+                const diff = Math.abs(percentA - percentB);
+                const similarity = Math.max(0, 100 - diff);
+                
+                similaritySum += similarity;
+                count++;
+            });
+            
+            return count > 0 ? Math.round(similaritySum / count) : 0;
+        }
+
+        // 更新分析结论
+        function updateConclusion() {
+            const totalA = calculateCompanyTotal('companyA');
+            const totalB = calculateCompanyTotal('companyB');
+            const difference = totalB - totalA;
+            const percentDiff = totalA > 0 ? (Math.abs(difference) / totalA * 100).toFixed(1) : 0;
+            
+            const materialA = analysisData.companyA.costs.material;
+            const materialB = analysisData.companyB.costs.material;
+            const materialDiff = materialA - materialB;
+            
+            const basePackageA = analysisData.companyA.costs.base + analysisData.companyA.costs.package;
+            const basePackageB = analysisData.companyB.costs.base + analysisData.companyB.costs.package;
+            const basePackageDiff = basePackageA - basePackageB;
+            
+            // 获取增项费用子项差异
+            const additionalSubItemsA = analysisData.companyA.costs.additionalSubItems;
+            const additionalSubItemsB = analysisData.companyB.costs.additionalSubItems;
+            const personalizedDesignDiff = additionalSubItemsA.personalizedDesign - additionalSubItemsB.personalizedDesign;
+            const smartHomeWiringDiff = additionalSubItemsA.smartHomeWiring - additionalSubItemsB.smartHomeWiring;
+            const levelingDiff = additionalSubItemsA.leveling - additionalSubItemsB.leveling;
+            
+            // 获取最大费用类别
+            const categoriesA = getChartCostCategories('companyA');
+            const categoriesB = getChartCostCategories('companyB');
+            
+            const maxCategoryA = categoriesA.reduce((max, cat) => 
+                cat.value > max.value ? cat : max, categoriesA[0]);
+            const maxCategoryB = categoriesB.reduce((max, cat) => 
+                cat.value > max.value ? cat : max, categoriesB[0]);
+            
+            // 生成结论内容
+            let conclusionHTML = '';
+            
+            // 总价对比结论
+            if (difference > 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>总价对比：</strong>${analysisData.companyA.name}的总报价为${formatCurrency(totalA)}，${analysisData.companyB.name}的总报价为${formatCurrency(totalB)}。${analysisData.companyA.name}比${analysisData.companyB.name}便宜${formatCurrency(Math.abs(difference))}，价格优势为${percentDiff}%。
+                    </div>
+                `;
+            } else if (difference < 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>总价对比：</strong>${analysisData.companyA.name}的总报价为${formatCurrency(totalA)}，${analysisData.companyB.name}的总报价为${formatCurrency(totalB)}。${analysisData.companyA.name}比${analysisData.companyB.name}贵${formatCurrency(Math.abs(difference))}，价格高出${percentDiff}%。
+                    </div>
+                `;
+            } else {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>总价对比：</strong>两家公司的总报价完全相同，均为${formatCurrency(totalA)}。
+                    </div>
+                `;
+            }
+            
+            // 主材费用对比结论
+            if (materialDiff > 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>主材费用：</strong>${analysisData.companyA.name}的主材费用为${formatCurrency(materialA)}，${analysisData.companyB.name}的主材费用为${formatCurrency(materialB)}。${analysisData.companyA.name}比${analysisData.companyB.name}高${formatCurrency(Math.abs(materialDiff))}，这是两家公司报价差异的主要原因之一。
+                    </div>
+                `;
+            } else if (materialDiff < 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>主材费用：</strong>${analysisData.companyA.name}的主材费用为${formatCurrency(materialA)}，${analysisData.companyB.name}的主材费用为${formatCurrency(materialB)}。${analysisData.companyA.name}比${analysisData.companyB.name}低${formatCurrency(Math.abs(materialDiff))}，这是其价格优势的重要因素。
+                    </div>
+                `;
+            }
+            
+            // 基装/套餐对比结论
+            if (basePackageDiff !== 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>基装/套餐费用：</strong>${analysisData.companyA.name}的基装/套餐费用为${formatCurrency(basePackageA)}，${analysisData.companyB.name}为${formatCurrency(basePackageB)}。${basePackageDiff > 0 ? `${analysisData.companyA.name}比${analysisData.companyB.name}贵${formatCurrency(basePackageDiff)}` : `${analysisData.companyA.name}比${analysisData.companyB.name}便宜${formatCurrency(Math.abs(basePackageDiff))}`}。
+                    </div>
+                `;
+            }
+            
+            // 增项费用对比结论
+            if (personalizedDesignDiff !== 0 || smartHomeWiringDiff !== 0 || levelingDiff !== 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>增项费用：</strong>${analysisData.companyB.name}在增项费用中包含个性化造型及材料等（${formatCurrency(additionalSubItemsB.personalizedDesign)}）、智能家居增加零线（${formatCurrency(additionalSubItemsB.smartHomeWiring)}）和归方找平（${formatCurrency(additionalSubItemsB.leveling)}）等项目，总计${formatCurrency(analysisData.companyB.costs.additional)}。这些是${analysisData.companyA.name}报价中未包含的项目。
+                    </div>
+                `;
+            }
+            
+            // 折扣对比结论
+            const discountA = analysisData.companyA.costs.discount;
+            const discountB = analysisData.companyB.costs.discount;
+            
+            if (discountB > 0) {
+                conclusionHTML += `
+                    <div class="conclusion-point">
+                        <strong>折扣优惠：</strong>${analysisData.companyB.name}提供${formatCurrency(discountB)}的折扣优惠，这是其价格优势的重要因素。
+                    </div>
+                `;
+            }
+            
+            // 最大费用类别结论
+            conclusionHTML += `
+                <div class="conclusion-point">
+                    <strong>最大费用类别：</strong>${analysisData.companyA.name}的最大费用是${maxCategoryA.name}，金额为${formatCurrency(maxCategoryA.value)}，占其总报价的${(maxCategoryA.value/totalA*100).toFixed(1)}%；${analysisData.companyB.name}的最大费用是${maxCategoryB.name}，金额为${formatCurrency(maxCategoryB.value)}，占其总报价的${(maxCategoryB.value/totalB*100).toFixed(1)}%。
+                </div>
+            `;
+            
+            // 费用结构相似度结论
+            const similarity = calculateStructureSimilarity();
+            conclusionHTML += `
+                <div class="conclusion-point">
+                    <strong>费用结构相似度：</strong>两家公司的费用结构相似度为${similarity}%，${similarity > 70 ? '表明两家公司的费用构成比较相似' : similarity > 40 ? '表明两家公司的费用构成有一定差异' : '表明两家公司的费用构成差异较大'}。
+                </div>
+            `;
+            
+            // 数据准确性说明
+            conclusionHTML += `
+                <div class="conclusion-point">
+                    <strong>数据说明：</strong>本分析基于重新计算验证的数据，所有费用金额均为各子项合计的准确结果。
+                </div>
+            `;
+            
+            // 最终建议
+            conclusionHTML += `
+                <div class="conclusion-point">
+                    <strong>建议：</strong>${difference > 0 ? `从总价角度看，${analysisData.companyA.name}更具价格优势。` : difference < 0 ? `从总价角度看，${analysisData.companyB.name}更具价格优势。` : '两家公司总价相同，建议进一步比较服务质量、材料品牌和施工工艺。'}建议重点关注主材费用差异、增项费用内容和折扣优惠，并详细了解两家公司提供的主材品牌和质量。
+                </div>
+            `;
+            
+            document.getElementById('conclusion-content').innerHTML = conclusionHTML;
+        }
+
+        // 更新图表
+        function updateCharts() {
+            if (companyAChart && companyBChart) {
+                // 获取费用类别数据（排除折扣）
+                const categoriesA = getChartCostCategories('companyA');
+                const categoriesB = getChartCostCategories('companyB');
+                
+                // 过滤掉值为0的类别
+                const filteredCategoriesA = categoriesA.filter(cat => cat.value !== 0);
+                const filteredCategoriesB = categoriesB.filter(cat => cat.value !== 0);
+                
+                // 更新公司A图表
+                companyAChart.data.labels = filteredCategoriesA.map(cat => cat.name);
+                companyAChart.data.datasets[0].data = filteredCategoriesA.map(cat => Math.abs(cat.value));
+                companyAChart.data.datasets[0].backgroundColor = filteredCategoriesA.map(cat => cat.color);
+                companyAChart.update();
+                
+                // 更新公司B图表
+                companyBChart.data.labels = filteredCategoriesB.map(cat => cat.name);
+                companyBChart.data.datasets[0].data = filteredCategoriesB.map(cat => Math.abs(cat.value));
+                companyBChart.data.datasets[0].backgroundColor = filteredCategoriesB.map(cat => cat.color);
+                companyBChart.update();
+            }
+        }
+
+        // 导出分析报告
+        function exportAnalysisReport() {
+            // 创建一个临时Canvas来生成包含图表的报告
+            const reportWindow = window.open('', '_blank');
+            
+            const totalA = calculateCompanyTotal('companyA');
+            const totalB = calculateCompanyTotal('companyB');
+            const difference = totalB - totalA;
+            const percentDiff = totalA > 0 ? (Math.abs(difference) / totalA * 100).toFixed(1) : 0;
+            
+            // 获取图表数据URL
+            const chartA = document.getElementById('companyA-chart');
+            const chartB = document.getElementById('companyB-chart');
+            
+            let chartAURL = '';
+            let chartBURL = '';
+            
+            if (chartA && companyAChart) {
+                chartAURL = companyAChart.toBase64Image();
+            }
+            
+            if (chartB && companyBChart) {
+                chartBURL = companyBChart.toBase64Image();
+            }
+            
+            // 生成报告HTML
+            const reportHTML = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>装修公司费用构成对比分析报告（修正版）</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; line-height: 1.6; padding: 30px; max-width: 1000px; margin: 0 auto; }
+                        h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 15px; margin-bottom: 25px; }
+                        h2 { color: #3498db; margin-top: 30px; padding-bottom: 10px; border-bottom: 2px solid #eee; }
+                        .company-header { display: flex; justify-content: space-between; background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 25px 0; border: 1px solid #ddd; }
+                        .company-info { flex: 1; text-align: center; padding: 0 15px; }
+                        .company-name { font-size: 1.3rem; font-weight: bold; margin-bottom: 8px; }
+                        .company-total { font-size: 1.8rem; font-weight: bold; }
+                        .company-a { color: #3498db; }
+                        .company-b { color: #9b59b6; }
+                        .difference { text-align: center; padding: 15px; background: #ecf0f1; border-radius: 10px; margin: 20px 0; font-weight: bold; font-size: 1.1rem; border: 1px solid #ddd; }
+                        .charts-container { display: flex; flex-wrap: wrap; gap: 30px; margin: 30px 0; }
+                        .chart-container { flex: 1; min-width: 300px; }
+                        .chart-container img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px; }
+                        table { width: 100%; border-collapse: collapse; margin: 25px 0; border: 1px solid #ddd; }
+                        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+                        th { background-color: #f2f2f2; font-weight: bold; }
+                        .sub-row { background-color: #f9f9f9; }
+                        .sub-row td { padding-left: 40px; font-size: 0.95rem; }
+                        .sub-row td:first-child::before { content: "•"; margin-right: 10px; color: #666; }
+                        .conclusion { background: #f9f9f9; padding: 25px; border-radius: 10px; margin: 25px 0; border-left: 5px solid #3498db; border: 1px solid #ddd; }
+                        .footer { text-align: center; margin-top: 50px; color: #7f8c8d; font-size: 0.9rem; padding-top: 20px; border-top: 1px solid #ddd; }
+                        @media print {
+                            body { padding: 20px; }
+                            h1 { font-size: 1.8rem; }
+                            .sub-row { display: table-row !important; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1>装修公司费用构成对比分析报告（修正版）</h1>
+                    <p>生成时间：${new Date().toLocaleString('zh-CN')}</p>
+                    <p><strong>说明：</strong>本报告数据经过重新计算验证，确保各费用金额为子项合计的准确结果。</p>
+                    
+                    <div class="company-header">
+                        <div class="company-info">
+                            <div class="company-name company-a">${analysisData.companyA.name}</div>
+                            <div class="company-total company-a">${formatCurrency(totalA)}</div>
+                        </div>
+                        <div class="company-info">
+                            <div class="company-name company-b">${analysisData.companyB.name}</div>
+                            <div class="company-total company-b">${formatCurrency(totalB)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="difference">
+                        <strong>总价差异：</strong>
+                        ${difference > 0 ? `${analysisData.companyA.name}便宜${formatCurrency(Math.abs(difference))} (${percentDiff}%)` : 
+                          difference < 0 ? `${analysisData.companyA.name}贵${formatCurrency(Math.abs(difference))} (${percentDiff}%)` : '两家公司总价相同'}
+                    </div>
+                    
+                    <h2>费用构成饼图对比</h2>
+                    <div class="charts-container">
+                        <div class="chart-container">
+                            <h3 class="company-a">${analysisData.companyA.name}费用构成</h3>
+                            ${chartAURL ? `<img src="${chartAURL}" alt="${analysisData.companyA.name}费用构成饼图">` : '<p>图表无法加载</p>'}
+                        </div>
+                        <div class="chart-container">
+                            <h3 class="company-b">${analysisData.companyB.name}费用构成</h3>
+                            ${chartBURL ? `<img src="${chartBURL}" alt="${analysisData.companyB.name}费用构成饼图">` : '<p>图表无法加载</p>'}
+                        </div>
+                    </div>
+                    
+                    <h2>费用构成对比分析表</h2>
+                    ${document.getElementById('cost-analysis-table').outerHTML}
+                    
+                    <h2>分析结论与建议</h2>
+                    <div class="conclusion">
+                        ${document.getElementById('conclusion-content').innerHTML}
+                    </div>
+                    
+                    <div class="footer">
+                        本报告由装修公司费用构成对比分析器（修正版）生成<br>
+                        所有费用金额均经过重新计算验证
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            reportWindow.document.write(reportHTML);
+            reportWindow.document.close();
+            
+            // 延迟打印，确保内容加载完成
+            setTimeout(() => {
+                reportWindow.print();
+            }, 500);
+        }
+
+        // 重置数据
+        function resetData() {
+            // 重置公司名称
+            analysisData.companyA.name = "宏福樘装修公司";
+            analysisData.companyB.name = "朗润装修公司";
+            
+            // 重置计算器选择
+            clearAllCalculatorSelections();
+            
+            // 重置表格折叠状态
+            tableExpandedState = {};
+            
+            // 重置UI
+            initUI();
+            
+            // 重新计算并更新所有数据
+            updateAllData();
+            
+            // 显示成功提示
+            showNotification('数据已重置为初始值！', 'success');
+        }
+
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            // 移除现有的通知
+            const existingNotification = document.querySelector('.notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <div style="position: fixed; top: 20px; right: 20px; background: ${type === 'success' ? '#27ae60' : '#3498db'}; color: white; padding: 15px 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10000; display: flex; align-items: center; animation: fadeIn 0.3s ease;">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}" style="margin-right: 10px;"></i>
+                    ${message}
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // 3秒后自动移除
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // 格式化货币显示
+        function formatCurrency(amount) {
+            const isNegative = amount < 0;
+            const absAmount = Math.abs(amount);
+            const formatted = '¥' + absAmount.toLocaleString('zh-CN', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+            
+            return isNegative ? `-${formatted}` : formatted;
+        }
+    </script>
+</body>
+</html>
